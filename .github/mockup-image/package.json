@@ -1,0 +1,10 @@
+{
+  "name": "mockup-image",
+  "private": true,
+  "type": "module",
+  "description": "Photographs a built site and makes the Desktop / Mobile picture page. Installed into a source repository by Mockup Maker; runs in GitHub Actions.",
+  "dependencies": {
+    "playwright-core": "1.49.1",
+    "sharp": "0.32.6"
+  }
+}

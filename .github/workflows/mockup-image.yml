@@ -1,0 +1,240 @@
+# =========================================
+# MOCKUP PICTURE
+# VERSION: 1.0
+#
+# Builds this site, PHOTOGRAPHS the built site, and publishes a picture of it
+# (a Desktop / Mobile viewer) to the mockup repository, in place of the site
+# itself. Installed here by Mockup Maker ("Install picture workflow") together
+# with .github/mockup-image/, which holds the scripts and this run's settings.
+# Do not edit by hand: the next install replaces it.
+#
+# It is its own workflow and not part of deploy.yml, which is
+# library--scripts' and is left alone. It reads the same Actions variables and
+# the same secret a Mockup deployment does:
+#
+#   Variables:  MOCK_REPO_EXISTS  MOCK_DEPLOY_REPO  MOCK_BASE_DOMAIN
+#   Secret:     ACTIONS_DEPLOY_MOCK
+#
+# Trigger it from Mockup Maker (Deploy tab, type Image), or by hand:
+#   Actions -> Mockup Picture -> Run workflow, with a mockup.wiki subdomain.
+# =========================================
+
+name: Mockup Picture
+
+on:
+  workflow_dispatch:
+    inputs:
+      mock_domain:
+        description: "Mockup subdomain (on MOCK_BASE_DOMAIN), or a full hostname"
+        required: true
+        type: string
+
+env:
+  MOCK_REPO_EXISTS: ${{ vars.MOCK_REPO_EXISTS }}
+  MOCK_DEPLOY_REPO: ${{ vars.MOCK_DEPLOY_REPO }}
+  MOCK_BASE_DOMAIN: ${{ vars.MOCK_BASE_DOMAIN }}
+
+jobs:
+  picture:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      # =========================================
+      # RESOLVE THE TARGET
+      # =========================================
+      - name: Resolve Mockup Target
+        id: target
+        shell: bash
+        env:
+          MOCK_DOMAIN_INPUT: ${{ github.event.inputs.mock_domain }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$MOCK_REPO_EXISTS" != "true" ]]; then
+            echo "ERROR: Mock repository is disabled."
+            echo "MOCK_REPO_EXISTS=$MOCK_REPO_EXISTS"
+            exit 1
+          fi
+
+          test -n "$MOCK_DEPLOY_REPO" || {
+            echo "ERROR: MOCK_DEPLOY_REPO is not set."
+            exit 1
+          }
+
+          domain="$(printf '%s' "$MOCK_DOMAIN_INPUT" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+
+          test -n "$domain" || {
+            echo "ERROR: A mockup subdomain or hostname is required."
+            exit 1
+          }
+
+          if [[ "$domain" == http://* || "$domain" == https://* || "$domain" == */* ]]; then
+            echo "ERROR: The mockup domain must be a hostname or subdomain only."
+            exit 1
+          fi
+
+          if [[ "$domain" == *.* ]]; then
+            if [[ ! "$domain" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then
+              echo "ERROR: Invalid mockup hostname: $domain"
+              exit 1
+            fi
+            hostname="$domain"
+          else
+            if [[ ! "$domain" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+              echo "ERROR: Invalid mockup subdomain: $domain"
+              exit 1
+            fi
+            test -n "$MOCK_BASE_DOMAIN" || {
+              echo "ERROR: MOCK_BASE_DOMAIN is not set, so a bare subdomain cannot be resolved."
+              exit 1
+            }
+            hostname="${domain}.${MOCK_BASE_DOMAIN}"
+          fi
+
+          echo "========================================="
+          echo " MOCKUP PICTURE TARGET"
+          echo "========================================="
+          echo "Repository: $MOCK_DEPLOY_REPO"
+          echo "Hostname:   $hostname"
+          echo "Source:     ${{ github.repository }}"
+          echo "Commit:     ${{ github.sha }}"
+          echo "========================================="
+
+          echo "hostname=$hostname" >> "$GITHUB_OUTPUT"
+
+
+      # =========================================
+      # CHECKOUT SOURCE
+      # =========================================
+      - name: Checkout Source Repository
+        uses: actions/checkout@v4
+
+
+      # =========================================
+      # RESOLVE PROJECT DIRECTORY (same rule as deploy.yml)
+      # =========================================
+      - name: Resolve Project Directory
+        id: project_dir
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          highest_version="$(
+            find . -maxdepth 1 -mindepth 1 -type d \
+              -printf '%f\n' \
+              | grep -E '^[0-9]+(\.[0-9]+)*$' \
+              | sort -V \
+              | tail -n 1 \
+              || true
+          )"
+
+          if [[ -n "$highest_version" ]]; then
+            build_dir="$highest_version"
+            echo "Using highest version directory: $build_dir"
+          else
+            build_dir="."
+            echo "No numeric version directory found. Using repository root."
+          fi
+
+          if [[ ! -f "$build_dir/package.json" ]]; then
+            echo "ERROR: package.json not found in: $build_dir"
+            exit 1
+          fi
+
+          echo "build_dir=$build_dir" >> "$GITHUB_OUTPUT"
+
+
+      # =========================================
+      # BUILD THE SITE (same as deploy.yml)
+      # =========================================
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: ${{ steps.project_dir.outputs.build_dir }}/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: ${{ steps.project_dir.outputs.build_dir }}
+        run: npm ci --legacy-peer-deps
+
+      - name: Build Gatsby Site
+        working-directory: ${{ steps.project_dir.outputs.build_dir }}
+        run: npx gatsby build
+
+
+      # =========================================
+      # PHOTOGRAPH IT
+      # =========================================
+      - name: Install Picture Tools
+        working-directory: .github/mockup-image
+        run: npm install --no-audit --no-fund
+
+      - name: Photograph The Built Site
+        shell: bash
+        env:
+          # Chrome is already on the runner; nothing is downloaded.
+          CHROME_PATH: /usr/bin/google-chrome
+          PUBLIC_DIR: ${{ steps.project_dir.outputs.build_dir }}/public
+          MOCK_HOSTNAME: ${{ steps.target.outputs.hostname }}
+        run: |
+          set -euo pipefail
+
+          node .github/mockup-image/run.mjs \
+            --public "$PUBLIC_DIR" \
+            --out "$RUNNER_TEMP/picture" \
+            --config .github/mockup-image/config.json \
+            --hostname "$MOCK_HOSTNAME"
+
+
+      # =========================================
+      # SSH: MOCK DEPLOYMENT KEY (same as deploy.yml)
+      # =========================================
+      - name: Configure Mock Deployment Key
+        shell: bash
+        env:
+          DEPLOY_PRIVATE_KEY: ${{ secrets.ACTIONS_DEPLOY_MOCK }}
+        run: |
+          set -euo pipefail
+
+          test -n "$DEPLOY_PRIVATE_KEY" || {
+            echo "Missing Actions secret: ACTIONS_DEPLOY_MOCK"
+            exit 1
+          }
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$DEPLOY_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+
+      # =========================================
+      # PUBLISH THE PICTURE PAGE
+      # =========================================
+      - name: Publish Picture Page
+        shell: bash
+        env:
+          DEPLOY_REPO: ${{ vars.MOCK_DEPLOY_REPO }}
+          GIT_SSH_COMMAND: >-
+            ssh
+            -i ~/.ssh/deploy_key
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+        run: |
+          set -euo pipefail
+
+          node .github/mockup-image/run.mjs \
+            --publish "$RUNNER_TEMP/picture" \
+            --remote "$DEPLOY_REPO" \
+            --message "Mockup picture from ${{ github.repository }} at ${{ github.sha }}"
+
+          echo ""
+          echo "Mockup picture published: https://${{ steps.target.outputs.hostname }}"
