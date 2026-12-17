@@ -1,0 +1,58 @@
+{
+  "Rock Solid Masonry & Construction": {
+    "name": "Rock Solid Masonry & Construction",
+    "phone": "(360) 620-8380",
+    "category": "masonry",
+    "city": "",
+    "website": "",
+    "link": "https://www.google.com/maps/place/Rock+Solid+Masonry+%26+Construction/data=!4m7!3m6!1s0x549047c64bea7101:0x8afddd76b533e907!8m2!3d46.423669!4d-129.9427086!16s%2Fg%2F11c58wtt77!19sChIJAXHqS8ZHkFQRB-kztXbd_Yo?authuser=0&hl=en&g_ep=EgoyMDI2MTEwMS4wIJJjKgBIAVAD&rclk=1",
+    "rating": 5,
+    "reviews": [
+      {
+        "author": "Tom Rasmussen",
+        "rating": 5,
+        "text": "We recently had Justin and team repoint our aging brick chimney. They did a fantastic job, were respectful to the property, keeping everything clean and tidy whilst the project was underway. Justin is a very clear communicator and delivers exceptional results. I highly recommend them for any masonry work or other building projects!",
+        "date": "3 years ago"
+      },
+      {
+        "author": "shaun winslow",
+        "rating": 5,
+        "text": "Amazing work. We have had Justin over for 3 different projects at our home. His attention to the details and quality are amazing! Always cleans up at the end of every day. The stonework definitely catches everyone’s eye!",
+        "date": "2 years ago"
+      },
+      {
+        "author": "Angela Fenton",
+        "rating": 5,
+        "text": "The most beautiful masonry fireplace—truly a work of art. The custom design was executed with incredible precision, super clean workmanship, and impeccable organization. Every detail was thoughtfully considered, and the final result was absolute perfection. From the initial bid to the finished work, it was a genuine pleasure to work with them.",
+        "date": "9 months ago"
+      },
+      {
+        "author": "Kaylee Sleight",
+        "rating": 5,
+        "text": "Good communication and very responsive!",
+        "date": "a year ago"
+      },
+      {
+        "author": "Maxwell Anderson",
+        "rating": 5,
+        "text": "Responsive and extremely helpful. Highly recommend.",
+        "date": "5 years ago"
+      }
+    ],
+    "recency": [
+      "3 years ago",
+      "2 years ago",
+      "9 months ago",
+      "a year ago",
+      "5 years ago"
+    ],
+    "key": "3606208380",
+    "address": "",
+    "state": "",
+    "review_count": 5,
+    "lat": 46.423669,
+    "lng": -129.9427086,
+    "source": "gps-48.1028766--123.276951-13.6z",
+    "query": "masonry"
+  }
+}

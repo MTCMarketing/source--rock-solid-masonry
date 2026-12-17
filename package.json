@@ -1,0 +1,25 @@
+{
+  "name": "rock-solid-masonry",
+  "private": true,
+  "description": "Website for Rock Solid Masonry & Construction - custom brick, block and stone masonry in the Kitsap area, Washington.",
+  "version": "1.0.0",
+  "license": "UNLICENSED",
+  "scripts": {
+    "develop": "gatsby develop -p 9011",
+    "start": "gatsby develop -p 9011",
+    "build": "gatsby clean && gatsby build",
+    "serve": "gatsby serve -p 9011",
+    "clean": "gatsby clean",
+    "shots": "node scripts/shots.mjs http://localhost:9011/",
+    "images": "node scripts/freepik.mjs"
+  },
+  "dependencies": {
+    "gatsby": "^5.16.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0",
+    "sharp": "^0.33.5"
+  }
+}

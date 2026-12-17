@@ -1,0 +1,26 @@
+{
+  "desktop": {
+    "width": 2160,
+    "height": 12636,
+    "tiles": 9,
+    "tileHeight": 1500
+  },
+  "mobile": {
+    "width": 780,
+    "height": 27014,
+    "tiles": 8,
+    "tileHeight": 3600
+  },
+  "blue-desktop": {
+    "width": 2160,
+    "height": 12636,
+    "tiles": 9,
+    "tileHeight": 1500
+  },
+  "blue-mobile": {
+    "width": 780,
+    "height": 27014,
+    "tiles": 8,
+    "tileHeight": 3600
+  }
+}
